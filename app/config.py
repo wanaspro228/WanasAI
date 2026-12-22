@@ -8,7 +8,6 @@ class Settings(BaseSettings):
     deepseek_api_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com"
     deepseek_model: str = "deepseek-flash"
-    github_token: str = ""
     max_file_mb: int = 20
 
 settings = Settings()
