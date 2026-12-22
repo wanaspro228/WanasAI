@@ -1,59 +1,38 @@
 # WanasAI
 
-Персональный Telegram AI-ассистент на Python 3.11, Aiogram 3 и FastAPI.
+Персональный Telegram AI-ассистент на Python 3.11 и Aiogram 3. Использует DeepSeek и GitHub. Дополнительные внешние интеграции отключены.
 
-## Возможности
+## Обязательные переменные Amvera
 
-- DeepSeek и OpenAI-compatible Chat Completions.
-- Долговременная память и отдельный контекст проектов.
-- Анализ PDF, DOCX, TXT, Markdown, CSV, JSON, исходников и ZIP.
-- GitHub: просмотр репозитория и файлов, просмотр каталогов, поиск кода, список веток, создание/обновление/удаление файлов, создание веток и Draft Pull Requests.
-- Notion: поиск по страницам, доступным интеграции.
-- Google OAuth — заготовка для последующего подключения Drive, Gmail и Calendar.
+```env
+BOT_TOKEN=
+OWNER_TELEGRAM_ID=
+DEEPSEEK_API_KEY=
+GITHUB_TOKEN=
+```
+
+База данных по умолчанию: `sqlite+aiosqlite:////data/wanasai.db`. Подключи постоянное хранилище Amvera к `/data`. `DATABASE_URL` можно не задавать, если используешь этот путь.
 
 ## GitHub
 
-Добавь репозитории в `GITHUB_ALLOWED_REPOS`, например:
+Команда `/github` загружает список репозиториев, доступных GitHub-токену, и показывает кнопки выбора. Выбранный репозиторий сохраняется в базе данных и переживает перезапуск бота. Переменная со списком репозиториев больше не нужна.
 
-```env
-GITHUB_ALLOWED_REPOS=wanaspro228/WanasAI,wanaspro228/telegram-control
-```
+Fine-grained GitHub token: выбери нужные репозитории и выдай Metadata Read-only, Contents Read and write, Pull requests Read and write.
 
-Команды в Telegram:
+Команды:
+- `/github` — выбрать репозиторий.
+- `/github-repo` — информация о выбранном репозитории.
+- `/github-tree [путь] [ветка]` — список файлов.
+- `/github-read путь [ветка]` — чтение файла.
+- `/github-search запрос` — поиск кода.
+- `/github-branches` — список веток.
+- `/github-write путь | содержимое` — запрос на запись.
+- `/github-delete путь` — запрос на удаление.
+- `/github-branch имя [база]` — запрос на создание ветки.
+- `/github-pr head base | заголовок` — запрос на Draft Pull Request.
 
-- `/github-repo owner/repo` — информация о репозитории.
-- `/github-tree owner/repo [путь] [ветка]` — список файлов и папок (без пути — корень).
-- `/github-read owner/repo путь [ветка]` — чтение файла.
-- `/github-search owner/repo запрос` — поиск кода.
-- `/github-branches owner/repo` — список веток.
-- `/github-write owner/repo путь | содержимое` — создание или обновление файла в `develop`.
-- `/github-delete owner/repo путь` — удаление файла из `develop`.
-- `/github-branch owner/repo новая-ветка [база]` — создание ветки.
-- `/github-pr owner/repo head base | заголовок` — создание Draft Pull Request.
+Любые изменения GitHub требуют отдельного подтверждения в Telegram. Бот закрыт по `OWNER_TELEGRAM_ID`.
 
-Чтение выполняется сразу. Все изменения — запись, удаление, создание ветки и PR — сначала показываются владельцу бота и выполняются только после нажатия «Подтвердить». Отказ или ошибка фиксируются в статусе заявки.
+## Память и файлы
 
-### GitHub token permissions
-
-Создай Fine-grained Personal Access Token, выбери только необходимые репозитории и выдай:
-- Metadata: Read-only.
-- Contents: Read and write.
-- Pull requests: Read and write.
-
-Токен хранить только в Amvera как `GITHUB_TOKEN`. Для публичных репозиториев чтение может работать без токена, но WanasAI использует токен для единого доступа и операций записи.
-
-## Безопасность
-
-- Бот закрыт по `OWNER_TELEGRAM_ID`; без ID приложение не запускается.
-- GitHub ограничен списком `GITHUB_ALLOWED_REPOS`.
-- Внешние изменения требуют отдельного подтверждения в Telegram.
-- Секреты хранятся только в переменных окружения Amvera.
-- Для сохранения SQLite подключи постоянное хранилище и используй `DATABASE_URL=sqlite+aiosqlite:////data/wanasai.db`.
-
-## Запуск
-
-Python 3.11. Установить зависимости `pip install -r requirements.txt`, заполнить переменные окружения и запустить `python main.py`.
-
-## Статус интеграций
-
-GitHub adapter реализует перечисленные выше операции через REST API. Notion adapter выполняет поиск по доступным страницам. Google module пока только формирует OAuth URL: обмен кода, безопасное хранение токенов и действия Gmail/Drive/Calendar ещё не завершены. Перед публичным запуском нужны тесты, OAuth callback, шифрование токенов, резервные копии и проверка конфигурации Amvera.
+`/project имя` переключает проект, `/memory текст` сохраняет заметку. Поддерживается загрузка документов для анализа. Установить зависимости через `pip install -r requirements.txt`, запуск — `python main.py`.
