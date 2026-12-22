@@ -51,6 +51,10 @@ def github_keyboard(connected: bool, repo: str | None):
             [InlineKeyboardButton(text="📚 Выбрать репозиторий", callback_data="gh:repos")],
             [InlineKeyboardButton(text="📂 Файлы", callback_data="gh:tree"), InlineKeyboardButton(text="🌿 Ветки", callback_data="gh:branches")],
             [InlineKeyboardButton(text="🔎 Поиск кода", callback_data="gh:search")],
+            [InlineKeyboardButton(text="✏️ Создать / изменить файл", callback_data="gh:write")],
+            [InlineKeyboardButton(text="🗑 Удалить файл", callback_data="gh:delete")],
+            [InlineKeyboardButton(text="🌱 Создать ветку", callback_data="gh:newbranch")],
+            [InlineKeyboardButton(text="🔀 Создать Draft PR", callback_data="gh:newpr")],
             [InlineKeyboardButton(text="ℹ️ Текущий репозиторий", callback_data="gh:info")],
             [InlineKeyboardButton(text="🔌 Отключить GitHub", callback_data="gh:disconnect")],
         ])
@@ -248,6 +252,20 @@ async def github_search_callback(c: CallbackQuery):
         await c.answer("Нет доступа", show_alert=True)
         return
     await c.message.answer("Отправь запрос командой: /github-search текст запроса")
+    await c.answer()
+
+@router.callback_query(F.data.in_({"gh:write", "gh:delete", "gh:newbranch", "gh:newpr"}))
+async def github_action_prompt(c: CallbackQuery):
+    if not owner(c.from_user.id):
+        await c.answer("Нет доступа", show_alert=True)
+        return
+    prompts = {
+        "gh:write": "Отправь команду:\n/github-write путь/файла | полное новое содержимое",
+        "gh:delete": "Отправь команду:\n/github-delete путь/файла",
+        "gh:newbranch": "Отправь команду:\n/github-branch имя-ветки [база]",
+        "gh:newpr": "Отправь команду:\n/github-pr head base | заголовок",
+    }
+    await c.message.answer(prompts[c.data])
     await c.answer()
 
 @router.message(Command("github-repo"))
