@@ -6,7 +6,9 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from app.config import settings
 
 if settings.database_url.startswith("sqlite"):
-    Path("./data").mkdir(exist_ok=True)
+    db_path = settings.database_url.split("///", 1)[-1]
+    if db_path and db_path != ":memory:":
+        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
 engine = create_async_engine(settings.database_url, pool_pre_ping=True)
 Session = async_sessionmaker(engine, expire_on_commit=False)
 class Base(DeclarativeBase): pass
@@ -33,6 +35,10 @@ class Approval(Base):
     payload: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), default="pending")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+class SelectedRepository(Base):
+    __tablename__ = "selected_repositories"
+    owner_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    repository: Mapped[str] = mapped_column(String(255))
 async def init_db():
     async with engine.begin() as conn: await conn.run_sync(Base.metadata.create_all)
 async def save_message(owner_id, project, role, content):
@@ -59,3 +65,13 @@ async def set_approval_status(aid, status):
     async with Session() as s:
         item=await s.get(Approval,aid)
         if item: item.status=status; await s.commit()
+async def set_selected_repository(owner_id: int, repository: str):
+    async with Session() as s:
+        item=await s.get(SelectedRepository, owner_id)
+        if item: item.repository=repository
+        else: s.add(SelectedRepository(owner_id=owner_id, repository=repository))
+        await s.commit()
+async def get_selected_repository(owner_id: int):
+    async with Session() as s:
+        item=await s.get(SelectedRepository, owner_id)
+        return item.repository if item else None
