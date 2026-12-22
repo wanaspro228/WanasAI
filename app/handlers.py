@@ -82,7 +82,7 @@ async def github_repo_cmd(m: Message):
 async def github_tree_cmd(m: Message):
     if not owner(m.from_user.id): return
     try:
-        repo=await selected_repo(m.from_user.id); args=(m.text or "").partition(" ")[2].split(); path=args[0] if args else ""; ref=args[1] if len(args)>1 else "main"
+        repo=await selected_repo(m.from_user.id); args=(m.text or "").partition(" ")[2].split(); info=await github.repository_info(repo); path=args[0] if args else ""; ref=args[1] if len(args)>1 else info.get("default_branch","main")
         items=await github.list_contents(repo,path,ref)
         if not items: await m.answer("Папка пуста."); return
         lines=[("📁 " if x.get("type")=="dir" else "📄 ")+x.get("path",x.get("name","")) for x in items[:50]]
@@ -95,7 +95,7 @@ async def github_read_cmd(m: Message):
     try:
         repo=await selected_repo(m.from_user.id); args=(m.text or "").partition(" ")[2].split(maxsplit=1)
         if not args: raise ValueError("Формат: /github-read путь [ветка]")
-        path=args[0]; ref=args[1] if len(args)>1 else "main"; data=await github.read_file(repo,path,ref)
+        path=args[0]; info=await github.repository_info(repo); ref=args[1] if len(args)>1 else info.get("default_branch","main"); data=await github.read_file(repo,path,ref)
         if len(data)<=3900: await m.answer(data or "(пустой файл)")
         else: await m.answer_document(BufferedInputFile(data.encode(),filename=Path(path).name or "file.txt"),caption=f"{repo}/{path} ({ref})")
     except Exception as e: await m.answer("GitHub: "+str(e))
@@ -124,27 +124,27 @@ async def github_write_cmd(m: Message):
     raw=(m.text or "").partition(" ")[2]
     if " | " not in raw: await m.answer("Формат: /github-write путь/файла | новое содержимое"); return
     try:
-        repo=await selected_repo(m.from_user.id); path,body=raw.split(" | ",1)
+        repo=await selected_repo(m.from_user.id); path,body=raw.split(" | ",1); info=await github.repository_info(repo); branch=info.get("default_branch","main")
         if not body.strip(): raise ValueError("Содержимое пустое.")
-        await request_approval(m,"github.write_file",{"repo":repo,"path":path.strip(),"content":body,"message":"WanasAI: update "+path.strip(),"branch":"develop"},f"записать {repo}/{path.strip()} в develop")
+        await request_approval(m,"github.write_file",{"repo":repo,"path":path.strip(),"content":body,"message":"WanasAI: update "+path.strip(),"branch":branch},f"записать {repo}/{path.strip()} в {branch}")
     except Exception as e: await m.answer("GitHub: "+str(e))
 
 @router.message(Command("github-delete"))
 async def github_delete_cmd(m: Message):
     if not owner(m.from_user.id): return
     try:
-        repo=await selected_repo(m.from_user.id); path=(m.text or "").partition(" ")[2].strip()
+        repo=await selected_repo(m.from_user.id); path=(m.text or "").partition(" ")[2].strip(); info=await github.repository_info(repo); branch=info.get("default_branch","main")
         if not path: raise ValueError("Формат: /github-delete путь/файла")
-        await request_approval(m,"github.delete_file",{"repo":repo,"path":path,"message":"WanasAI: delete "+path,"branch":"develop"},f"удалить {repo}/{path} из develop")
+        await request_approval(m,"github.delete_file",{"repo":repo,"path":path,"message":"WanasAI: delete "+path,"branch":branch},f"удалить {repo}/{path} из {branch}")
     except Exception as e: await m.answer("GitHub: "+str(e))
 
 @router.message(Command("github-branch"))
 async def github_branch_cmd(m: Message):
     if not owner(m.from_user.id): return
     try:
-        repo=await selected_repo(m.from_user.id); args=(m.text or "").partition(" ")[2].split()
+        repo=await selected_repo(m.from_user.id); args=(m.text or "").partition(" ")[2].split(); info=await github.repository_info(repo)
         if not args: raise ValueError("Формат: /github-branch новая-ветка [база]")
-        branch=args[0]; base=args[1] if len(args)>1 else "main"
+        branch=args[0]; base=args[1] if len(args)>1 else info.get("default_branch","main")
         await request_approval(m,"github.create_branch",{"repo":repo,"branch":branch,"base":base},f"создать ветку {branch} от {base} в {repo}")
     except Exception as e: await m.answer("GitHub: "+str(e))
 
