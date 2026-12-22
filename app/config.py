@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     ai_provider: str = "deepseek"
     deepseek_api_key: str = ""
     deepseek_base_url: str = "https://api.deepseek.com"
-    deepseek_model: str = "deepseek-flash"
+    deepseek_model: str = "deepseek-chat"
     openai_api_key: str = ""
     openai_model: str = "gpt-5.2"
     github_token: str = ""
