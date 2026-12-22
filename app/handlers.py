@@ -4,7 +4,7 @@ from pathlib import Path
 from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import (
-    Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton,
+    Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, BufferedInputFile,
 )
 
 from app.config import settings
@@ -155,8 +155,11 @@ async def github_tree_cmd(m: Message):
     if not owner(m.from_user.id):
         return
     try:
-        repo, tail = parse_repo_and_tail((m.text or "").partition(" ")[2])
-        parts = tail.split(maxsplit=1)
+        raw = (m.text or "").partition(" ")[2].strip()
+        repo, _, tail = raw.partition(" ")
+        if repo.lower() not in settings.allowed_repos:
+            raise PermissionError("Репозиторий отсутствует в GITHUB_ALLOWED_REPOS.")
+        parts = tail.split(maxsplit=1) if tail else []
         path = parts[0] if parts else ""
         ref = parts[1] if len(parts) > 1 else "main"
         items = await github.list_contents(repo, path, ref)
@@ -187,7 +190,7 @@ async def github_read_cmd(m: Message):
             await m.answer(data or "(пустой файл)")
         else:
             await m.answer_document(
-                document=__import__("aiogram").types.BufferedInputFile(
+                document=BufferedInputFile(
                     data.encode("utf-8"), filename=Path(path).name or "file.txt"
                 ),
                 caption=f"{repo}/{path} ({ref})",
