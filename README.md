@@ -1,32 +1,59 @@
 # WanasAI
 
-Персональный Telegram AI-ассистент: DeepSeek/OpenAI, долговременная память по проектам, анализ документов, GitHub с подтверждением записи, поиск в Notion и заготовка Google OAuth.
+Персональный Telegram AI-ассистент на Python 3.11, Aiogram 3 и FastAPI.
+
+## Возможности
+
+- DeepSeek и OpenAI-compatible Chat Completions.
+- Долговременная память и отдельный контекст проектов.
+- Анализ PDF, DOCX, TXT, Markdown, CSV, JSON, исходников и ZIP.
+- GitHub: просмотр репозитория и файлов, просмотр каталогов, поиск кода, список веток, создание/обновление/удаление файлов, создание веток и Draft Pull Requests.
+- Notion: поиск по страницам, доступным интеграции.
+- Google OAuth — заготовка для последующего подключения Drive, Gmail и Calendar.
+
+## GitHub
+
+Добавь репозитории в `GITHUB_ALLOWED_REPOS`, например:
+
+```env
+GITHUB_ALLOWED_REPOS=wanaspro228/WanasAI,wanaspro228/telegram-control
+```
+
+Команды в Telegram:
+
+- `/github-repo owner/repo` — информация о репозитории.
+- `/github-tree owner/repo [путь] [ветка]` — список файлов и папок (без пути — корень).
+- `/github-read owner/repo путь [ветка]` — чтение файла.
+- `/github-search owner/repo запрос` — поиск кода.
+- `/github-branches owner/repo` — список веток.
+- `/github-write owner/repo путь | содержимое` — создание или обновление файла в `develop`.
+- `/github-delete owner/repo путь` — удаление файла из `develop`.
+- `/github-branch owner/repo новая-ветка [база]` — создание ветки.
+- `/github-pr owner/repo head base | заголовок` — создание Draft Pull Request.
+
+Чтение выполняется сразу. Все изменения — запись, удаление, создание ветки и PR — сначала показываются владельцу бота и выполняются только после нажатия «Подтвердить». Отказ или ошибка фиксируются в статусе заявки.
+
+### GitHub token permissions
+
+Создай Fine-grained Personal Access Token, выбери только необходимые репозитории и выдай:
+- Metadata: Read-only.
+- Contents: Read and write.
+- Pull requests: Read and write.
+
+Токен хранить только в Amvera как `GITHUB_TOKEN`. Для публичных репозиториев чтение может работать без токена, но WanasAI использует токен для единого доступа и операций записи.
 
 ## Безопасность
-- Доступ к боту закрыт по OWNER_TELEGRAM_ID; без ID приложение не запускается.
+
+- Бот закрыт по `OWNER_TELEGRAM_ID`; без ID приложение не запускается.
+- GitHub ограничен списком `GITHUB_ALLOWED_REPOS`.
+- Внешние изменения требуют отдельного подтверждения в Telegram.
 - Секреты хранятся только в переменных окружения Amvera.
-- GitHub ограничен списком GITHUB_ALLOWED_REPOS.
-- GitHub-запись выполняется только после нажатия «Подтвердить» в Telegram.
-- Google OAuth требует отдельной настройки OAuth Client в Google Cloud и callback URL.
+- Для сохранения SQLite подключи постоянное хранилище и используй `DATABASE_URL=sqlite+aiosqlite:////data/wanasai.db`.
 
 ## Запуск
-Python 3.11. Установить зависимости командой pip install -r requirements.txt, скопировать .env.example в .env, заполнить BOT_TOKEN, OWNER_TELEGRAM_ID и DEEPSEEK_API_KEY, затем запустить python main.py.
 
-## Amvera
-Добавить переменные из .env.example. Для сохранения SQLite подключить постоянное хранилище и использовать DATABASE_URL=sqlite+aiosqlite:////data/wanasai.db. Альтернатива — PostgreSQL.
+Python 3.11. Установить зависимости `pip install -r requirements.txt`, заполнить переменные окружения и запустить `python main.py`.
 
-## Команды
-- /project имя — переключить проект.
-- /memory текст — сохранить заметку в память проекта.
-- /provider deepseek|openai — выбрать ИИ-провайдера.
-- /github-read owner/repo path — прочитать файл из разрешённого репозитория.
-- /github-write owner/repo path | содержимое — запросить запись; изменение будет только после подтверждения.
-- /notion запрос — найти доступные страницы Notion.
-- /help — справка.
+## Статус интеграций
 
-## Статус
-DeepSeek использует актуальный API model id deepseek-flash и OpenAI-compatible Chat Completions. OpenAI adapter использует Chat Completions. GitHub adapter умеет читать и создавать файлы в allow-listed репозиториях; создание файла защищено подтверждением. Notion adapter выполняет поиск по доступным страницам. Google module пока только формирует OAuth URL: обмен кода, защищённое хранение токенов, Gmail/Drive/Calendar действия ещё не завершены. Файлы: PDF, DOCX, TXT, Markdown, CSV, JSON, исходники и ZIP с ограничениями.
-
-Это MVP, не production-ready. До реального использования необходимы OAuth callback и token encryption, тесты, лимиты запросов, резервные копии, настройка постоянного хранилища и проверка Amvera deploy.
-
-Документация: https://api-docs.deepseek.com/quick_start/pricing/ ; https://developers.openai.com/api/reference/python ; https://developers.google.com/identity/protocols/oauth2/scopes ; https://developers.notion.com/.
+GitHub adapter реализует перечисленные выше операции через REST API. Notion adapter выполняет поиск по доступным страницам. Google module пока только формирует OAuth URL: обмен кода, безопасное хранение токенов и действия Gmail/Drive/Calendar ещё не завершены. Перед публичным запуском нужны тесты, OAuth callback, шифрование токенов, резервные копии и проверка конфигурации Amvera.
